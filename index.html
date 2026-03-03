@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1117">
+<title>SKU Checker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  min-height: 100vh; background: #0f1117; color: #e4e4e7;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Mono', 'Fira Code', monospace;
+  display: flex; flex-direction: column;
+}
+.header {
+  padding: 20px 16px 12px; border-bottom: 1px solid #1e2030;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 900; color: #0f1117;
+}
+.header-text h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
+.header-text p { font-size: 10px; color: #6b7280; letter-spacing: 1px; }
+
+.clip-btn {
+  width: 100%; padding: 18px; margin: 16px 0 0;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: inherit; letter-spacing: 0.5px;
+  box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+  transition: transform 0.1s;
+}
+.clip-btn:active { transform: scale(0.97); }
+
+.clip-status { margin-top: 8px; font-size: 11px; text-align: center; min-height: 16px; }
+.clip-status.found { color: #10b981; }
+.clip-status.none { color: #f59e0b; }
+.clip-status.error { color: #6b7280; }
+
+.input-section {
+  background: #1a1d2e; border-radius: 12px; padding: 12px;
+  border: 1px solid #2a2d3e; margin-top: 12px;
+}
+.input-label { font-size: 10px; color: #6b7280; margin-bottom: 8px; letter-spacing: 1px; }
+#sku-input {
+  width: 100%; padding: 14px 12px; background: #0f1117;
+  border: 2px solid #2a2d3e; border-radius: 8px;
+  color: #e4e4e7; font-size: 18px; font-family: inherit;
+  outline: none; transition: border-color 0.2s;
+}
+#sku-input:focus { border-color: #6366f1; }
+#sku-input::placeholder { color: #3b3f52; }
+
+.detect-info { margin-top: 8px; font-size: 11px; color: #6b7280; display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.detect-badge {
+  color: #fff; padding: 1px 6px; border-radius: 3px;
+  font-weight: 700; font-size: 10px; display: inline-block;
+}
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.open-btn {
+  flex: 1; padding: 16px; color: #fff; border: none;
+  border-radius: 8px; font-size: 15px; font-weight: 700;
+  font-family: inherit; cursor: pointer; transition: transform 0.1s;
+}
+.open-btn:active { transform: scale(0.97); }
+.open-btn:disabled { background: #2a2d3e !important; color: #555; cursor: default; }
+.open-btn.ya { background: #ff5252; }
+.open-btn.me { background: #4dc4ff; }
+
+.quick-row { display: flex; gap: 6px; margin-top: 12px; }
+.quick-btn {
+  padding: 8px 16px; background: #1a1d2e; border: 1px solid #2a2d3e;
+  border-radius: 6px; color: #9ca3af; font-size: 12px;
+  font-family: inherit; cursor: pointer;
+}
+.quick-btn.right { margin-left: auto; color: #6b7280; }
+
+.history-section { flex: 1; padding: 0 16px 16px; margin-top: 16px; }
+.history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.history-header span { font-size: 11px; color: #6b7280; letter-spacing: 1px; }
+.history-clear { background: none; border: none; color: #4b5563; font-size: 10px; cursor: pointer; font-family: inherit; }
+.history-empty { padding: 24px 16px; text-align: center; color: #3b3f52; font-size: 12px; line-height: 2; }
+
+.history-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; background: #1a1d2e; border: 1px solid #2a2d3e;
+  border-radius: 8px; cursor: pointer; margin-bottom: 4px; width: 100%;
+  font-family: inherit; text-align: left; color: inherit; transition: background 0.15s;
+}
+.history-item:active { background: #252840; }
+.history-badge { color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+.history-id { color: #d1d5db; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-time { color: #4b5563; font-size: 10px; flex-shrink: 0; }
+
+.footer { padding: 12px 16px; border-top: 1px solid #1e2030; font-size: 10px; color: #3b3f52; }
+.content-pad { padding: 0 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">⚡</div>
+  <div class="header-text">
+    <h1>SKU Checker</h1>
+    <p>BayChat → 仕入れ元</p>
+  </div>
+</div>
+
+<div class="content-pad">
+  <button class="clip-btn" onclick="readClipboard()">📋 コピー済みSKUを読み取る</button>
+  <div id="clip-status" class="clip-status"></div>
+
+  <div class="input-section">
+    <div class="input-label">SKU / オークションID</div>
+    <input type="text" id="sku-input" placeholder="#ya:xxxxx / me:xxxxx" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="onInput()">
+    <div id="detect-info" class="detect-info"></div>
+    <div id="btn-row" class="btn-row"></div>
+  </div>
+
+  <div class="quick-row">
+    <button class="quick-btn" onclick="setPrefix('ya:')">ya:</button>
+    <button class="quick-btn" onclick="setPrefix('me:')">me:</button>
+    <button class="quick-btn right" onclick="clearInput()">クリア</button>
+  </div>
+</div>
+
+<div class="history-section">
+  <div class="history-header">
+    <span id="history-count">履歴 (0)</span>
+    <button class="history-clear" id="history-clear-btn" onclick="clearHistory()" style="display:none;">全消去</button>
+  </div>
+  <div id="history-list">
+    <div class="history-empty">BayChatでSKUコピー<br>↓<br>「コピー済みSKUを読み取る」をタップ<br>↓<br>仕入れ元が開きます</div>
+  </div>
+</div>
+
+<div class="footer">BayChatでSKUコピー → ここで読み取り → 仕入れ元を開く</div>
+
+<script>
+const SOURCES = {
+  yahoo: { label: 'Y!', name: 'ヤフオク', color: '#ff5252', getUrl: id => `https://page.auctions.yahoo.co.jp/jp/auction/${id}` },
+  mercari: { label: 'Me', name: 'メルカリ', color: '#4dc4ff', getUrl: id => `https://jp.mercari.com/item/${id}` }
+};
+
+let history = JSON.parse(localStorage.getItem('sku_history') || '[]');
+
+function parseSku(raw) {
+  if (!raw) return null;
+  const t = raw.trim().replace(/^#/, '');
+  if (!t) return null;
+  let m = t.match(/^ya[_:]([a-zA-Z0-9]+)/i);
+  if (m) return { type: 'yahoo', id: m[1] };
+  m = t.match(/^me[_:]([a-zA-Z0-9]+)/i);
+  if (m) return { type: 'mercari', id: m[1] };
+  if (/^m\d+$/i.test(t)) return { type: 'mercari', id: t };
+  if (/^\d+$/.test(t)) return { type: 'yahoo', id: t };
+  return { type: null, id: t };
+}
+
+async function readClipboard() {
+  const st = document.getElementById('clip-status');
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) {
+      const p = parseSku(text);
+      if (p && p.type) {
+        document.getElementById('sku-input').value = text.trim();
+        st.textContent = '✓ SKU検出済み → 下のボタンで開く';
+        st.className = 'clip-status found';
+        onInput();
+        return;
+      }
+    }
+    st.textContent = 'SKUが見つかりません（BayChatでSKUをコピーしてください）';
+    st.className = 'clip-status none';
+  } catch (e) {
+    st.textContent = 'クリップボード権限なし → 下の欄に手動ペースト';
+    st.className = 'clip-status error';
+  }
+}
+
+function openSource(type, id) {
+  const src = SOURCES[type];
+  if (!src) return;
+  const url = src.getUrl(id);
+  window.open(url, '_blank');
+  const entry = { type, id, time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }), url };
+  history = [entry, ...history.filter(h => h.id !== id)].slice(0, 20);
+  localStorage.setItem('sku_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function onInput() {
+  const val = document.getElementById('sku-input').value;
+  const p = parseSku(val);
+  const info = document.getElementById('detect-info');
+  const row = document.getElementById('btn-row');
+  const inp = document.getElementById('sku-input');
+
+  if (!p || !p.id) {
+    info.innerHTML = '';
+    row.innerHTML = '';
+    inp.style.borderColor = '#2a2d3e';
+    return;
+  }
+
+  if (p.type) {
+    const s = SOURCES[p.type];
+    inp.style.borderColor = s.color + '66';
+    info.innerHTML = `<span class="detect-badge" style="background:${s.color}">${s.name}</span><span style="color:#9ca3af">${p.id}</span>`;
+    row.innerHTML = `<button class="open-btn ${p.type === 'yahoo' ? 'ya' : 'me'}" onclick="openSource('${p.type}','${p.id}')">${s.name}で開く</button>`;
+  } else {
+    inp.style.borderColor = '#2a2d3e';
+    info.innerHTML = '<span style="color:#f59e0b">判別不能 → 下のボタンで選択</span>';
+    row.innerHTML = `
+      <button class="open-btn ya" onclick="openSource('yahoo','${p.id}')">ヤフオク</button>
+      <button class="open-btn me" onclick="openSource('mercari','${p.id}')">メルカリ</button>`;
+  }
+}
+
+function setPrefix(p) {
+  const inp = document.getElementById('sku-input');
+  inp.value = p;
+  inp.focus();
+  onInput();
+}
+
+function clearInput() {
+  document.getElementById('sku-input').value = '';
+  document.getElementById('clip-status').textContent = '';
+  document.getElementById('clip-status').className = 'clip-status';
+  onInput();
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.setItem('sku_history', '[]');
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  const count = document.getElementById('history-count');
+  const btn = document.getElementById('history-clear-btn');
+  count.textContent = `履歴 (${history.length})`;
+  btn.style.display = history.length > 0 ? 'block' : 'none';
+
+  if (history.length === 0) {
+    list.innerHTML = '<div class="history-empty">BayChatでSKUコピー<br>↓<br>「コピー済みSKUを読み取る」をタップ<br>↓<br>仕入れ元が開きます</div>';
+    return;
+  }
+
+  list.innerHTML = history.map((h, i) => {
+    const s = SOURCES[h.type];
+    return `<button class="history-item" onclick="window.open('${h.url}','_blank')">
+      <span class="history-badge" style="background:${s.color}">${s.label}</span>
+      <span class="history-id">${h.id}</span>
+      <span class="history-time">${h.time}</span>
+    </button>`;
+  }).join('');
+}
+
+// Enter key
+document.getElementById('sku-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); const p = parseSku(e.target.value); if (p && p.type) openSource(p.type, p.id); }
+});
+
+// 初期描画
+renderHistory();
+</script>
+</body>
+</html>
